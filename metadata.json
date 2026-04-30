@@ -1,0 +1,6 @@
+{
+  "name": "OpenDash Prototype",
+  "description": "A high-performance API Documentation Browser and Snippet Manager prototype. Features a 3-column macOS layout, real-time FTS-style search, and a managed snippet library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["API Documentation Browser", "Code Snippet Manager", "FTS Search"]
+}
