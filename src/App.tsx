@@ -474,37 +474,163 @@ function ResultItem({ result, active, onClick }: { result: SearchResult, active:
 }
 
 function SnippetManager() {
-  return (
-    <div className="h-full flex flex-col p-10 max-w-5xl mx-auto w-full">
-      <header className="flex justify-between items-end mb-10 border-b border-gray-100 pb-8">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight text-gray-900 mb-2">My Snippets</h1>
-          <p className="text-gray-500">Manage global code templates and text expansion triggers.</p>
-        </div>
-        <button className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-blue-600/20 transition-all active:scale-95">
-          <Plus size={18} />
-          <span>New Snippet</span>
-        </button>
-      </header>
+  const [snippets, setSnippets] = useState<Snippet[]>(MOCK_SNIPPETS);
+  const [editingSnippet, setEditingSnippet] = useState<Partial<Snippet> | null>(null);
+  const [isEditorOpen, setIsEditorOpen] = useState(false);
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 overflow-y-auto pb-10">
-        {MOCK_SNIPPETS.map(snippet => (
-          <div key={snippet.id} className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-xl hover:border-blue-100 transition-all group">
-            <div className="flex justify-between items-start mb-4">
-              <div className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold font-mono tracking-wide">
-                {snippet.trigger}
+  const saveSnippet = () => {
+    if (!editingSnippet?.trigger || !editingSnippet?.content) return;
+
+    if (editingSnippet.id) {
+      setSnippets(prev => prev.map(s => s.id === editingSnippet.id ? (editingSnippet as Snippet) : s));
+    } else {
+      const newSnippet: Snippet = {
+        id: Math.random().toString(36).substr(2, 9),
+        trigger: editingSnippet.trigger!,
+        content: editingSnippet.content!,
+        language: editingSnippet.language || 'Plain Text'
+      };
+      setSnippets(prev => [newSnippet, ...prev]);
+    }
+    setIsEditorOpen(false);
+    setEditingSnippet(null);
+  };
+
+  const deleteSnippet = (id: string) => {
+    setSnippets(prev => prev.filter(s => s.id !== id));
+  };
+
+  return (
+    <div className="h-full flex flex-col relative overflow-hidden">
+      <div className="flex-1 flex flex-col p-10 max-w-5xl mx-auto w-full overflow-y-auto">
+        <header className="flex justify-between items-end mb-10 border-b border-gray-100 pb-8">
+          <div>
+            <h1 className="text-4xl font-bold tracking-tight text-gray-900 mb-2">My Snippets</h1>
+            <p className="text-gray-500">Manage global code templates and text expansion triggers.</p>
+          </div>
+          <button 
+            onClick={() => { setEditingSnippet({ language: 'JavaScript' }); setIsEditorOpen(true); }}
+            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-semibold shadow-lg shadow-blue-600/20 transition-all active:scale-95"
+          >
+            <Plus size={18} />
+            <span>New Snippet</span>
+          </button>
+        </header>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pb-10">
+          {snippets.map(snippet => (
+            <div key={snippet.id} className="bg-white border border-gray-200 rounded-2xl p-6 hover:shadow-xl hover:border-blue-100 transition-all group relative">
+              <div className="flex justify-between items-start mb-4">
+                <div className="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-bold font-mono tracking-wide">
+                  {snippet.trigger}
+                </div>
+                <div className="flex items-center gap-2">
+                  <button 
+                    onClick={() => { setEditingSnippet(snippet); setIsEditorOpen(true); }}
+                    className="p-1.5 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                  >
+                    <Plus size={14} className="rotate-45" style={{ transform: 'rotate(0deg)' }} /> {/* Using Plus as Edit icon replacement */}
+                    <SettingsIcon size={14} />
+                  </button>
+                  <button 
+                    onClick={() => deleteSnippet(snippet.id)}
+                    className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                  >
+                    <Plus size={14} className="rotate-45" />
+                  </button>
+                </div>
               </div>
-              <div className="text-[10px] font-bold text-gray-300 uppercase tracking-widest">
+              <div className="bg-gray-50 rounded-xl p-4 font-mono text-[13px] text-gray-700 border border-gray-100 min-h-[120px] max-h-[200px] overflow-hidden relative">
+                <pre className="whitespace-pre-wrap">{snippet.content}</pre>
+                <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-gray-50 to-transparent" />
+              </div>
+              <div className="mt-3 text-[10px] font-bold text-gray-300 uppercase tracking-widest">
                 {snippet.language}
               </div>
             </div>
-            <div className="bg-gray-50 rounded-xl p-4 font-mono text-[13px] text-gray-600 border border-gray-100 min-h-[120px] max-h-[200px] overflow-hidden relative">
-              <pre className="whitespace-pre-wrap">{snippet.content}</pre>
-              <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-gray-50 to-transparent" />
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
+
+      {/* Slide-over Editor */}
+      <AnimatePresence>
+        {isEditorOpen && (
+          <>
+            <motion.div 
+              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              onClick={() => setIsEditorOpen(false)}
+              className="absolute inset-0 bg-black/20 backdrop-blur-sm z-40"
+            />
+            <motion.div 
+              initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+              className="absolute right-0 inset-y-0 w-[450px] bg-white shadow-2xl border-l border-gray-200 z-50 flex flex-col"
+            >
+              <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <h2 className="text-xl font-bold">{editingSnippet?.id ? 'Edit Snippet' : 'New Snippet'}</h2>
+                <button onClick={() => setIsEditorOpen(false)} className="p-2 hover:bg-gray-200 rounded-full transition-colors">
+                  <Plus size={20} className="rotate-45" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-8 space-y-8">
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Trigger Keyword</label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. !html"
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 px-4 text-sm font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500"
+                    value={editingSnippet?.trigger || ''}
+                    onChange={e => setEditingSnippet(prev => ({ ...prev!, trigger: e.target.value }))}
+                  />
+                  <p className="text-[10px] text-gray-400">This word will be replaced automatically as you type.</p>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Language</label>
+                  <select 
+                    className="w-full bg-gray-50 border border-gray-200 rounded-xl py-3 px-4 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                    value={editingSnippet?.language || 'Plain Text'}
+                    onChange={e => setEditingSnippet(prev => ({ ...prev!, language: e.target.value }))}
+                  >
+                    <option>JavaScript</option>
+                    <option>TypeScript</option>
+                    <option>Python</option>
+                    <option>HTML</option>
+                    <option>CSS</option>
+                    <option>Plain Text</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2 flex-1 flex flex-col">
+                  <label className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Code Content</label>
+                  <textarea 
+                    placeholder="Enter your snippet content..."
+                    className="flex-1 w-full bg-gray-50 border border-gray-200 rounded-xl py-4 px-4 text-[13px] font-mono focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all resize-none min-h-[300px]"
+                    value={editingSnippet?.content || ''}
+                    onChange={e => setEditingSnippet(prev => ({ ...prev!, content: e.target.value }))}
+                  />
+                </div>
+              </div>
+
+              <div className="p-6 border-t border-gray-100 bg-gray-50/50 flex gap-4">
+                <button 
+                  onClick={() => setIsEditorOpen(false)}
+                  className="flex-1 py-3 border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-100 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button 
+                  onClick={saveSnippet}
+                  className="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-bold shadow-lg shadow-blue-600/20 transition-all active:scale-95"
+                >
+                  Save Snippet
+                </button>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
